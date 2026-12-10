@@ -25,7 +25,8 @@ module.exports = {
 
   // Gmail SMTP. Empty => emails are printed to the console (dev mode).
   gmailUser: process.env.GMAIL_USER || '',
-  gmailAppPassword: process.env.GMAIL_APP_PASSWORD || '',
+  // Google shows app passwords in groups of four: spaces are dropped.
+  gmailAppPassword: (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, ''),
 
   // First admin, created on startup if it does not exist yet.
   adminEmail: process.env.ADMIN_EMAIL || '',
