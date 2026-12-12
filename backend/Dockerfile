@@ -7,6 +7,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY src ./src
+# Demo data loader: docker compose exec backend node scripts/seed-demo.js
+COPY scripts/seed-demo.js ./scripts/
 
 USER node
 EXPOSE 4000

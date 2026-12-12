@@ -8,3 +8,4 @@ dist/
 liketime-app/
 .vite/
 *.output
+deploy/.env.production
