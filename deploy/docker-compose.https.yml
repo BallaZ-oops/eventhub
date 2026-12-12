@@ -1,0 +1,24 @@
+# HTTPS layer for the server. Run together with the main file:
+#   docker compose -f docker-compose.yml -f deploy/docker-compose.https.yml up -d --build
+# In .env set SITE_DOMAIN, SITE_IP, HTTP_PORT=127.0.0.1:8080, COOKIE_SECURE=true
+# and APP_URL=https://<SITE_DOMAIN>.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      SITE_IP: ${SITE_IP}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  caddy_data:
+  caddy_config:

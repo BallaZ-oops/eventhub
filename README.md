@@ -56,26 +56,25 @@ cd frontend && npm install && npm run dev   # терминал 3: сайт на 
 
 ## Деплой на AWS EC2
 
-1. **EC2 → Launch instance:** Ubuntu 24.04, тип `t2.micro` или `t3.micro` (Free Tier), создать key pair.
-2. **Security group:** открыть порты 22 (SSH, только свой IP), 80 (HTTP) и 443 (HTTPS).
-3. Подключиться: `ssh -i key.pem ubuntu@<PUBLIC_IP>`.
-4. Установить Docker:
-   ```bash
-   curl -fsSL https://get.docker.com | sudo sh
-   sudo usermod -aG docker ubuntu && exit   # перезайти по ssh
-   ```
-5. Залить проект (`git clone <ваш репозиторий>` или `scp -r`), затем:
-   ```bash
-   cd eventhub
-   cp .env.example .env && nano .env   # APP_URL=http://<PUBLIC_IP>, свои секреты и Gmail
-   docker compose up -d --build
-   ```
-6. Открыть `http://<PUBLIC_IP>`.
+Рабочая копия: **https://16-178-175-176.sslip.io** (EC2 t3.micro, Ubuntu 24.04, регион ap-southeast-2).
 
-Для `t2.micro` (1 ГБ памяти) сборка frontend может не хватить памяти. Тогда добавьте swap:
-`sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`.
+Схема на сервере: `caddy` (HTTPS, сертификат Let's Encrypt) → `frontend` (nginx со статикой React, проксирует `/api`) → `backend` (Express) → `db` (PostgreSQL). Все четыре сервиса запускаются через Docker Compose.
 
-Чтобы получить HTTPS, привяжите домен и поставьте Caddy или certbot перед nginx, а в `.env` укажите `COOKIE_SECURE=true`.
+1. **Сервер:** EC2 → Launch instance, Ubuntu 24.04, `t3.micro` (Free Tier), диск 20 ГБ. В поле **User data** вставить `deploy/user-data.sh`: скрипт добавит swap на 2 ГБ и поставит Docker с Compose.
+2. **Security group:** 22 (SSH, только свой IP), 80 и 443 для всех.
+3. **Код и настройки:**
+   ```bash
+   scp -i key.pem eventhub.tar.gz ubuntu@<IP>:/opt/eventhub/   # или git clone
+   cd /opt/eventhub && cp .env.example .env && nano .env
+   ```
+   В `.env` для HTTPS: `SITE_DOMAIN=<IP через дефисы>.sslip.io`, `SITE_IP=<IP>`, `APP_URL=https://<SITE_DOMAIN>`, `COOKIE_SECURE=true`, `HTTP_PORT=127.0.0.1:8080`. Плюс свои секреты и Gmail.
+4. **Запуск и демо-данные:**
+   ```bash
+   docker compose -f docker-compose.yml -f deploy/docker-compose.https.yml up -d --build
+   docker compose exec backend node scripts/seed-demo.js
+   ```
+
+Домен `sslip.io` бесплатный и сам указывает на IP из своего имени, поэтому свой домен не нужен. Без HTTPS достаточно `docker compose up -d --build`, и сайт откроется на `http://<IP>`.
 
 ## API
 

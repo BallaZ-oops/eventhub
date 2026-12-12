@@ -1,0 +1,11 @@
+# HTTPS in front of the frontend container. Caddy gets and renews a free
+# Let's Encrypt certificate for SITE_DOMAIN by itself.
+{$SITE_DOMAIN} {
+	encode gzip
+	reverse_proxy frontend:80
+}
+
+# Plain HTTP on the bare IP -> the HTTPS domain
+http://{$SITE_IP} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
